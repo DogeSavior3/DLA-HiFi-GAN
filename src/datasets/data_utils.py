@@ -65,6 +65,11 @@ def get_dataloaders(config, device):
     # dataset partitions init
     datasets = instantiate(config.datasets)  # instance transforms are defined inside
 
+    collate_config = config.get("collate_fn")
+    batch_collate = (
+        instantiate(collate_config) if collate_config is not None else collate_fn
+    )
+
     # dataloaders init
     dataloaders = {}
     for dataset_partition in config.datasets.keys():
@@ -78,7 +83,7 @@ def get_dataloaders(config, device):
         partition_dataloader = instantiate(
             config.dataloader,
             dataset=dataset,
-            collate_fn=collate_fn,
+            collate_fn=batch_collate,
             drop_last=(dataset_partition == "train"),
             shuffle=(dataset_partition == "train"),
             worker_init_fn=set_worker_seed,

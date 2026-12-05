@@ -1,0 +1,2 @@
+_target_: src.datasets.ljspeech_collate.collate_lj
+_partial_: true
