@@ -1,0 +1,9 @@
+train: []
+
+inference:
+  - _target_: src.metrics.PESQ
+    sample_rate: 22050
+    fs: 16000
+    mode: wb
+  - _target_: src.metrics.STOI
+    fs: 22050
