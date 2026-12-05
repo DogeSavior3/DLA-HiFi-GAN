@@ -2,6 +2,7 @@ from abc import abstractmethod
 
 import torch
 from numpy import inf
+from omegaconf import OmegaConf
 from torch.nn.utils import clip_grad_norm_
 from tqdm.auto import tqdm
 
@@ -20,7 +21,7 @@ class BaseTrainer:
         model,
         criterion,
         metrics,
-        optimizer,
+        optimizers,
         lr_scheduler,
         config,
         device,
@@ -38,7 +39,7 @@ class BaseTrainer:
             metrics (dict): dict with the definition of metrics for training
                 (metrics[train]) and inference (metrics[inference]). Each
                 metric is an instance of src.metrics.BaseMetric.
-            optimizer (Optimizer): optimizer for the model.
+            optimizers (dict[str, Optimizer]): named optimizers for the model.
             lr_scheduler (LRScheduler): learning rate scheduler for the
                 optimizer.
             config (DictConfig): experiment config containing training config.
@@ -68,7 +69,7 @@ class BaseTrainer:
 
         self.model = model
         self.criterion = criterion
-        self.optimizer = optimizer
+        self.optimizers = optimizers
         self.lr_scheduler = lr_scheduler
         self.batch_transforms = batch_transforms
 
@@ -150,7 +151,8 @@ class BaseTrainer:
             self._train_process()
         except KeyboardInterrupt as e:
             self.logger.info("Saving model on keyboard interrupt")
-            self._save_checkpoint(self._last_epoch, save_best=False)
+            if self.save_period:
+                self._save_checkpoint(self._last_epoch, save_best=False)
             raise e
 
     def _train_process(self):
@@ -180,7 +182,7 @@ class BaseTrainer:
                 logs, not_improved_count
             )
 
-            if epoch % self.save_period == 0 or best:
+            if self.save_period and (epoch % self.save_period == 0 or best):
                 self._save_checkpoint(epoch, save_best=best, only_best=True)
 
             if stop_process:  # early_stop
@@ -467,10 +469,13 @@ class BaseTrainer:
             "arch": arch,
             "epoch": epoch,
             "state_dict": self.model.state_dict(),
-            "optimizer": self.optimizer.state_dict(),
+            "optimizers": {
+                name: optimizer.state_dict()
+                for name, optimizer in self.optimizers.items()
+            },
             "lr_scheduler": self.lr_scheduler.state_dict(),
             "monitor_best": self.mnt_best,
-            "config": self.config,
+            "config": OmegaConf.to_container(self.config, resolve=True),
         }
         filename = str(self.checkpoint_dir / f"checkpoint-epoch{epoch}.pth")
         if not (only_best and save_best):
@@ -511,19 +516,30 @@ class BaseTrainer:
             )
         self.model.load_state_dict(checkpoint["state_dict"])
 
-        # load optimizer state from checkpoint only when optimizer type is not changed.
+        saved_optimizers = checkpoint.get("optimizers")
+        if saved_optimizers is None:
+            saved_optimizers = {"generator": checkpoint["optimizer"]}
+
+        current_config = OmegaConf.to_container(self.config, resolve=True)
+        saved_config = checkpoint["config"]
+        restored_optimizers = set()
+        for name, optimizer in self.optimizers.items():
+            config_key = "optimizer" if name == "generator" else f"{name}_optimizer"
+            if name in saved_optimizers and saved_config.get(
+                config_key
+            ) == current_config.get(config_key):
+                optimizer.load_state_dict(saved_optimizers[name])
+                restored_optimizers.add(name)
+            else:
+                self.logger.warning("Optimizer %s was not resumed.", name)
+
         if (
-            checkpoint["config"]["optimizer"] != self.config["optimizer"]
-            or checkpoint["config"]["lr_scheduler"] != self.config["lr_scheduler"]
+            "generator" in restored_optimizers
+            and saved_config["lr_scheduler"] == current_config["lr_scheduler"]
         ):
-            self.logger.warning(
-                "Warning: Optimizer or lr_scheduler given in the config file is different "
-                "from that of the checkpoint. Optimizer and scheduler parameters "
-                "are not resumed."
-            )
-        else:
-            self.optimizer.load_state_dict(checkpoint["optimizer"])
             self.lr_scheduler.load_state_dict(checkpoint["lr_scheduler"])
+        else:
+            self.logger.warning("Learning-rate scheduler was not resumed.")
 
         self.logger.info(
             f"Checkpoint loaded. Resume training from epoch {self.start_epoch}"

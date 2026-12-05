@@ -32,7 +32,7 @@ class Trainer(BaseTrainer):
         metric_funcs = self.metrics["inference"]
         if self.is_train:
             metric_funcs = self.metrics["train"]
-            self.optimizer.zero_grad()
+            self.optimizers["generator"].zero_grad()
 
         outputs = self.model(**batch)
         batch.update(outputs)
@@ -43,7 +43,7 @@ class Trainer(BaseTrainer):
         if self.is_train:
             batch["loss"].backward()  # sum of all losses is always called loss
             self._clip_grad_norm()
-            self.optimizer.step()
+            self.optimizers["generator"].step()
             if self.lr_scheduler is not None:
                 self.lr_scheduler.step()
 

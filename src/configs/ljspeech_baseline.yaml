@@ -1,0 +1,40 @@
+defaults:
+  - baseline
+  - collate_fn: ljspeech
+  - loss_function: hifigan
+  - override datasets: ljspeech
+  - override metrics: audio
+  - override model: hifigan
+  - override writer: cometml
+  - _self_
+
+trainer_impl:
+  _target_: src.trainer.hifigan_trainer.HiFiGANTrainer
+  _partial_: true
+  segment_size: 8192
+  mel_transform:
+    _target_: src.transforms.log_mel_spectrogram.LogMelSpectrogram
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 0.0002
+  betas: [0.8, 0.99]
+  weight_decay: 0.01
+
+discriminator_optimizer:
+  _target_: torch.optim.AdamW
+  lr: 0.0002
+  betas: [0.8, 0.99]
+  weight_decay: 0.01
+
+lr_scheduler:
+  gamma: 1.0
+
+trainer:
+  device_tensors: [audio]
+  monitor: "off"
+
+writer:
+  project_name: "hifi-gan"
+  run_name: "ljspeech-baseline"
+  loss_names: [loss, loss_d, loss_adv, loss_fm, loss_mel]
