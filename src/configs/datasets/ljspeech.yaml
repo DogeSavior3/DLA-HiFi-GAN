@@ -1,0 +1,13 @@
+train:
+  _target_: src.datasets.LJDataset
+  data_dir: "/kaggle/input/datasets/mathurinache/the-lj-speech-dataset/LJSpeech-1.1"
+  split: train
+  val_size: 100
+  split_seed: 42
+
+val:
+  _target_: src.datasets.LJDataset
+  data_dir: ${datasets.train.data_dir}
+  split: val
+  val_size: ${datasets.train.val_size}
+  split_seed: ${datasets.train.split_seed}
