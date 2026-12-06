@@ -12,6 +12,10 @@ trainer_impl:
   _target_: src.trainer.hifigan_trainer.HiFiGANTrainer
   _partial_: true
   segment_size: 8192
+  discriminator_steps: 3
+  generator_steps: 1
+  discriminator_clip_norm: null
+  generator_clip_norm: 1.0
   mel_transform:
     _target_: src.transforms.log_mel_spectrogram.LogMelSpectrogram
 
@@ -30,7 +34,11 @@ discriminator_optimizer:
 lr_scheduler:
   gamma: 1.0
 
+dataloader:
+  prefetch_factor: 4
+
 trainer:
+  epoch_len: 2000
   device_tensors: [audio]
   monitor: "off"
 

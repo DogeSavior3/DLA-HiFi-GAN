@@ -1,26 +1,42 @@
 import torch
 from torch.nn.functional import pad
+from torch.nn.utils import clip_grad_norm_
 
 from src.loss.adversarial import discriminator_loss
 from src.trainer.base_trainer import BaseTrainer
 
 
 class HiFiGANTrainer(BaseTrainer):
-    def __init__(self, *, mel_transform, segment_size, **kwargs):
+    def __init__(
+        self,
+        *,
+        mel_transform,
+        segment_size,
+        discriminator_steps=1,
+        generator_steps=1,
+        discriminator_clip_norm=None,
+        generator_clip_norm=None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.mel_transform = mel_transform.to(self.device)
         self.segment_size = segment_size
         self.discriminators = (self.model.mpd, self.model.msd)
+        self.discriminator_steps = discriminator_steps
+        self.generator_steps = generator_steps
+        self.discriminator_clip_norm = discriminator_clip_norm
+        self.generator_clip_norm = generator_clip_norm
 
     def process_batch(self, batch, metrics):
         batch = self.move_batch_to_device(batch)
         real, lengths = self._select_segments(batch["audio"], batch["audio_len"])
         mel = self.mel_transform(real)
         real = real.unsqueeze(1)
-        fake = self.model(mel)
+        with torch.set_grad_enabled(self.is_train and self.generator_steps > 0):
+            fake = self.model(mel)
 
         if self.is_train:
-            losses = self._train_batch(real, fake, mel)
+            losses, fake = self._train_batch(real, fake, mel)
         else:
             losses = self._eval_batch(real, fake, mel)
 
@@ -60,18 +76,48 @@ class HiFiGANTrainer(BaseTrainer):
         return scores, features
 
     def _train_batch(self, real, fake, mel):
-        discriminator_optimizer = self.optimizers["discriminator"]
-        generator_optimizer = self.optimizers["generator"]
+        for discriminator in self.discriminators:
+            discriminator.train(self.discriminator_steps > 0)
 
-        discriminator_optimizer.zero_grad()
-        real_scores, _ = self._discriminate(real)
-        fake_scores, _ = self._discriminate(fake.detach())
-        loss_d = discriminator_loss(real_scores, fake_scores)
-        loss_d.backward()
-        discriminator_optimizer.step()
+        detached_fake = fake.detach()
+        for _ in range(self.discriminator_steps):
+            loss_d = self._discriminator_step(real, detached_fake)
+
+        if not self.generator_steps:
+            losses = self._eval_batch(real, fake, mel)
+            if self.discriminator_steps:
+                losses["loss_d"] = loss_d
+            return losses, fake
 
         with torch.no_grad():
-            _, real_features = self._discriminate(real)
+            real_scores, real_features = self._discriminate(real)
+        for step in range(self.generator_steps):
+            if step:
+                fake = self.model(mel)
+            losses, fake_scores = self._generator_step(fake, mel, real_features)
+
+        if not self.discriminator_steps:
+            with torch.no_grad():
+                loss_d = discriminator_loss(real_scores, fake_scores)
+        if self.lr_scheduler is not None:
+            self.lr_scheduler.step()
+        return dict(losses, loss_d=loss_d), fake
+
+    def _discriminator_step(self, real, fake):
+        optimizer = self.optimizers["discriminator"]
+        optimizer.zero_grad()
+        real_scores, _ = self._discriminate(real)
+        fake_scores, _ = self._discriminate(fake)
+        loss_d = discriminator_loss(real_scores, fake_scores)
+        loss_d.backward()
+        if self.discriminator_clip_norm is not None:
+            parameters = (p for d in self.discriminators for p in d.parameters())
+            clip_grad_norm_(parameters, self.discriminator_clip_norm)
+        optimizer.step()
+        return loss_d.detach()
+
+    def _generator_step(self, fake, mel, real_features):
+        optimizer = self.optimizers["generator"]
         fake_scores, fake_features = self._discriminate(fake)
         losses = self.criterion(
             fake_scores,
@@ -81,12 +127,13 @@ class HiFiGANTrainer(BaseTrainer):
             self.mel_transform(fake.squeeze(1)),
         )
 
-        generator_optimizer.zero_grad()
-        losses["loss"].backward(inputs=tuple(self.model.generator.parameters()))
-        generator_optimizer.step()
-        if self.lr_scheduler is not None:
-            self.lr_scheduler.step()
-        return dict(losses, loss_d=loss_d)
+        optimizer.zero_grad()
+        parameters = tuple(self.model.generator.parameters())
+        losses["loss"].backward(inputs=parameters)
+        if self.generator_clip_norm is not None:
+            clip_grad_norm_(parameters, self.generator_clip_norm)
+        optimizer.step()
+        return losses, fake_scores
 
     @torch.no_grad()
     def _eval_batch(self, real, fake, mel):
