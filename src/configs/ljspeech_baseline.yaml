@@ -38,7 +38,8 @@ dataloader:
   prefetch_factor: 4
 
 trainer:
-  epoch_len: 2000
+  epoch_len: 500
+  compile: false
   device_tensors: [audio]
   monitor: "off"
 

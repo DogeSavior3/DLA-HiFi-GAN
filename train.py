@@ -40,6 +40,9 @@ def main(config):
 
     # build model architecture, then print to console
     model = instantiate(config.model).to(device)
+    if config.trainer.compile:
+        for module in (model.generator, model.mpd, model.msd):
+            module.compile(mode="max-autotune-no-cudagraphs")
     logger.info(model)
 
     # get function handles of loss and metrics
