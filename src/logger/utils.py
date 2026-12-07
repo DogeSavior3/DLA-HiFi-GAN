@@ -40,3 +40,26 @@ def plot_images(imgs, config):
     plt.close()
 
     return image
+
+
+def plot_mel_comparison(real_mel, fake_mel):
+    real = real_mel.detach().cpu().float().numpy()
+    fake = fake_mel.detach().cpu().float().numpy()
+    vmin = min(real.min(), fake.min())
+    vmax = max(real.max(), fake.max())
+
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3))
+    axes[0].pcolormesh(real, vmin=vmin, vmax=vmax)
+    axes[1].pcolormesh(fake, vmin=vmin, vmax=vmax)
+    axes[2].pcolormesh(abs(real - fake), vmin=0, cmap="magma")
+
+    for ax, title in zip(axes, ("Original", "Generated", "Absolute error")):
+        ax.set_title(title)
+        ax.axis("off")
+
+    with io.BytesIO() as buf:
+        fig.savefig(buf, format="png", bbox_inches="tight")
+        buf.seek(0)
+        image = PIL.Image.open(buf).convert("RGB")
+    plt.close(fig)
+    return image

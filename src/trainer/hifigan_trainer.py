@@ -2,6 +2,7 @@ import torch
 from torch.nn.functional import pad
 from torch.nn.utils import clip_grad_norm_
 
+from src.logger.utils import plot_mel_comparison
 from src.loss.adversarial import discriminator_loss
 from src.trainer.base_trainer import BaseTrainer
 
@@ -150,14 +151,20 @@ class HiFiGANTrainer(BaseTrainer):
     def _eval_batch(self, real, fake, mel):
         real_scores, real_features = self._discriminate(real)
         fake_scores, fake_features = self._discriminate(fake)
+        fake_mel = self.mel_transform(fake.squeeze(1))
         losses = self.criterion(
             fake_scores,
             real_features,
             fake_features,
             mel,
-            self.mel_transform(fake.squeeze(1)),
+            fake_mel,
         )
-        return dict(losses, loss_d=discriminator_loss(real_scores, fake_scores))
+        return dict(
+            losses,
+            loss_d=discriminator_loss(real_scores, fake_scores),
+            real_mel=mel[0],
+            fake_mel=fake_mel[0],
+        )
 
     def _log_batch(self, batch_idx, batch, mode="train"):
         if mode == "train":
@@ -177,6 +184,8 @@ class HiFiGANTrainer(BaseTrainer):
             batch["reconstructed"][0, 0, :length],
             sample_rate=sample_rate,
         )
+        image = plot_mel_comparison(batch["real_mel"], batch["fake_mel"])
+        self.writer.add_image(f"{utterance_id}_mel_comparison", image)
         if "PESQ" in self.evaluation_metrics.keys():
             self.writer.add_scalar("PESQ_count", self.evaluation_metrics.count("PESQ"))
         if self.utmos is not None:
