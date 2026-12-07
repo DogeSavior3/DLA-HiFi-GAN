@@ -46,7 +46,10 @@ class HiFiGANTrainer(BaseTrainer):
 
         phase = "train" if self.is_train else "inference"
         for metric in self.metrics[phase]:
-            metrics.update(metric.name, metric(**batch))
+            result = metric(**batch)
+            value, count = result if isinstance(result, tuple) else (result, 1)
+            if count:
+                metrics.update(metric.name, value, n=count)
         return batch
 
     def _select_segments(self, audio, audio_len):
@@ -166,3 +169,5 @@ class HiFiGANTrainer(BaseTrainer):
             batch["reconstructed"][0, 0, :length],
             sample_rate=sample_rate,
         )
+        if "PESQ" in self.evaluation_metrics.keys():
+            self.writer.add_scalar("PESQ_count", self.evaluation_metrics.count("PESQ"))

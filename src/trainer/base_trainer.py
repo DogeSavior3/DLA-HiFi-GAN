@@ -452,8 +452,8 @@ class BaseTrainer:
         """
         if self.writer is None:
             return
-        for metric_name in metric_tracker.keys():
-            self.writer.add_scalar(f"{metric_name}", metric_tracker.avg(metric_name))
+        for metric_name, value in metric_tracker.result().items():
+            self.writer.add_scalar(metric_name, value)
 
     def _save_checkpoint(self, epoch, save_best=False, only_best=False):
         """

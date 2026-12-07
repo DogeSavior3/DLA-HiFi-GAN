@@ -1,3 +1,4 @@
+from pesq import NoUtterancesError
 from torchaudio.transforms import Resample
 from torchmetrics.audio.pesq import PerceptualEvaluationSpeechQuality
 
@@ -22,5 +23,10 @@ class PESQ(BaseMetric):
             target = target.reshape(-1)[:length].detach()
             prediction = self.resample(prediction.cpu())
             target = self.resample(target.cpu())
-            scores.append(self.metric(prediction, target).item())
-        return sum(scores) / len(scores)
+            try:
+                scores.append(self.metric(prediction, target).item())
+            except NoUtterancesError:
+                continue
+        if not scores:
+            return None, 0
+        return sum(scores) / len(scores), len(scores)

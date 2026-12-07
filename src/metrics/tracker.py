@@ -59,7 +59,10 @@ class MetricTracker:
             average_metrics (dict): dict, containing average metrics
                 for each metric name.
         """
-        return dict(self._data.average)
+        return dict(self._data.loc[self._data.counts > 0, "average"])
+
+    def count(self, key):
+        return int(self._data.loc[key, "counts"])
 
     def keys(self):
         """
