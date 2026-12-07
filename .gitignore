@@ -107,6 +107,7 @@ saved/
 wandb/
 .cometml-runs/
 outputs/
+/misc/
 
 # editor, os cache directory
 .vscode/
