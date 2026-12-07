@@ -1,0 +1,16 @@
+defaults:
+  - ljspeech_one_epoch
+  - override discriminator_optimizer: sgd
+  - _self_
+
+dataloader:
+  batch_size: 24
+
+trainer:
+  n_epochs: 5
+  device: cuda
+  compile: true
+  save_dir: /kaggle/working/saved
+
+writer:
+  run_name: ljspeech-final

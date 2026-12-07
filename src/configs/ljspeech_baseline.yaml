@@ -7,6 +7,7 @@ defaults:
   - transforms: example
   - collate_fn: ljspeech
   - loss_function: hifigan
+  - discriminator_optimizer: adamw
   - _self_
 
 trainer_impl:
@@ -21,12 +22,6 @@ trainer_impl:
     _target_: src.transforms.log_mel_spectrogram.LogMelSpectrogram
 
 optimizer:
-  _target_: torch.optim.AdamW
-  lr: 0.0002
-  betas: [0.8, 0.99]
-  weight_decay: 0.01
-
-discriminator_optimizer:
   _target_: torch.optim.AdamW
   lr: 0.0002
   betas: [0.8, 0.99]
