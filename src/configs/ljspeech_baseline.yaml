@@ -1,11 +1,12 @@
 defaults:
-  - baseline
+  - model: hifigan
+  - writer: cometml
+  - metrics: audio
+  - datasets: ljspeech
+  - dataloader: example
+  - transforms: example
   - collate_fn: ljspeech
   - loss_function: hifigan
-  - override datasets: ljspeech
-  - override metrics: audio
-  - override model: hifigan
-  - override writer: cometml
   - _self_
 
 trainer_impl:
@@ -32,16 +33,26 @@ discriminator_optimizer:
   weight_decay: 0.01
 
 lr_scheduler:
-  gamma: 1.0
+  _target_: torch.optim.lr_scheduler.ConstantLR
+  factor: 1.0
 
 dataloader:
   prefetch_factor: 4
 
 trainer:
+  log_step: 50
+  n_epochs: 100
   epoch_len: 500
   compile: false
   device_tensors: [audio]
+  resume_from: null
+  device: auto
+  override: false
   monitor: "off"
+  save_period: 5
+  early_stop: ${trainer.n_epochs}
+  save_dir: saved
+  seed: 1
 
 writer:
   project_name: "hifi-gan"
