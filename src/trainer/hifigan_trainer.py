@@ -16,6 +16,7 @@ class HiFiGANTrainer(BaseTrainer):
         generator_steps=1,
         discriminator_clip_norm=None,
         generator_clip_norm=None,
+        utmos=None,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -26,6 +27,7 @@ class HiFiGANTrainer(BaseTrainer):
         self.generator_steps = generator_steps
         self.discriminator_clip_norm = discriminator_clip_norm
         self.generator_clip_norm = generator_clip_norm
+        self.utmos = utmos
 
     def process_batch(self, batch, metrics):
         batch = self.move_batch_to_device(batch)
@@ -40,7 +42,13 @@ class HiFiGANTrainer(BaseTrainer):
         else:
             losses = self._eval_batch(real, fake, mel)
 
-        batch.update(losses, reconstructed=fake, targets=real, audio_len=lengths)
+        batch.update(
+            losses,
+            reconstructed=fake,
+            targets=real,
+            full_audio_len=batch["audio_len"],
+            audio_len=lengths,
+        )
         for name in self.config.writer.loss_names:
             metrics.update(name, batch[name].item())
 
@@ -171,3 +179,20 @@ class HiFiGANTrainer(BaseTrainer):
         )
         if "PESQ" in self.evaluation_metrics.keys():
             self.writer.add_scalar("PESQ_count", self.evaluation_metrics.count("PESQ"))
+        if self.utmos is not None:
+            self._log_utmos(batch)
+
+    @torch.inference_mode()
+    def _log_utmos(self, batch):
+        scores = []
+        hop_length = self.mel_transform.mel.hop_length
+        for audio, length in zip(
+            batch["audio"][: self.utmos.num_samples],
+            batch["full_audio_len"][: self.utmos.num_samples].tolist(),
+            strict=True,
+        ):
+            waveform = pad(audio[:length], (0, (-length) % hop_length))
+            mel = self.mel_transform(waveform.unsqueeze(0))
+            generated = self.model(mel)[0, 0, :length]
+            scores.append(self.utmos(generated))
+        self.writer.add_scalar("UTMOS", sum(scores) / len(scores))
