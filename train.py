@@ -25,10 +25,6 @@ def main(config):
     """
     set_random_seed(config.trainer.seed)
 
-    project_config = OmegaConf.to_container(config)
-    logger = setup_saving_and_logging(config)
-    writer = instantiate(config.writer, logger, project_config)
-
     if config.trainer.device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
     else:
@@ -37,6 +33,15 @@ def main(config):
     # setup data_loader instances
     # batch_transforms should be put on device
     dataloaders, batch_transforms = get_dataloaders(config, device)
+    epoch_len = config.trainer.get("epoch_len")
+    if OmegaConf.is_missing(config.lr_scheduler, "steps_per_epoch"):
+        config.lr_scheduler.steps_per_epoch = (
+            len(dataloaders["train"]) if epoch_len is None else epoch_len
+        )
+
+    project_config = OmegaConf.to_container(config)
+    logger = setup_saving_and_logging(config)
+    writer = instantiate(config.writer, logger, project_config)
 
     # build model architecture, then print to console
     model = instantiate(config.model).to(device)
@@ -59,10 +64,6 @@ def main(config):
         config.discriminator_optimizer, params=discriminator_params, _convert_="all"
     )
     lr_scheduler = instantiate(config.lr_scheduler, optimizer=generator_optimizer)
-
-    # epoch_len = number of iterations for iteration-based training
-    # epoch_len = None or len(dataloader) for epoch-based training
-    epoch_len = config.trainer.get("epoch_len")
 
     trainer = trainer_factory(
         model=model,

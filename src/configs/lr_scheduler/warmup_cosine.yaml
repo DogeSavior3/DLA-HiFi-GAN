@@ -1,0 +1,9 @@
+_target_: torch.optim.lr_scheduler.OneCycleLR
+epochs: ${trainer.n_epochs}
+steps_per_epoch: ???
+max_lr: 0.0006
+pct_start: 0.1
+anneal_strategy: cos
+div_factor: 3.0
+final_div_factor: 0.6666666666666666
+cycle_momentum: true

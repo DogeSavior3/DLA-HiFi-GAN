@@ -8,6 +8,7 @@ defaults:
   - collate_fn: ljspeech
   - loss_function: hifigan
   - discriminator_optimizer: adamw
+  - lr_scheduler: constant
   - _self_
 
 trainer_impl:
@@ -26,10 +27,6 @@ optimizer:
   lr: 0.0002
   betas: [0.8, 0.99]
   weight_decay: 0.01
-
-lr_scheduler:
-  _target_: torch.optim.lr_scheduler.ConstantLR
-  factor: 1.0
 
 dataloader:
   prefetch_factor: 4
