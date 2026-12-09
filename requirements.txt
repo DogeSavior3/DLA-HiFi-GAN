@@ -1,14 +1,20 @@
-torch==2.2.0
-torchvision==0.17.0
-torchmetrics
-numpy==1.26.4
-tqdm
-matplotlib
-pandas
-wandb
-comet_ml
-hydra-core
+comet-ml>=3.59.0
+hydra-core>=1.3.8
+matplotlib>=3.11.2
+numpy==2.5.3
+pandas>=3.1.2
+pesq==0.0.4
+pystoi==0.4.1
+soundfile==0.14.0
+torch==2.8.0
+torchaudio==2.8.0
+torchmetrics==1.9.0
+torchvision==0.23.0
+tqdm>=4.70.1
+utmos-pytorch>=0.1.0
+wandb>=0.31.2
 
-black
-isort
-pre-commit
+# Development
+black>=26.10.1
+isort>=9.0.2
+pre-commit>=4.7.0
