@@ -1,0 +1,22 @@
+defaults:
+  - model: hifigan
+  - datasets: ljspeech_inference
+  - dataloader: example
+  - transforms: example
+  - collate_fn: ljspeech
+  - _self_
+
+dataloader:
+  batch_size: 1
+
+mel_transform:
+  _target_: src.transforms.log_mel_spectrogram.LogMelSpectrogram
+
+inferencer_impl:
+  _target_: src.trainer.hifigan_inferencer.HiFiGANInferencer
+
+inferencer:
+  device: auto
+  save_path: synthesized
+  seed: 1
+  from_pretrained: ???
