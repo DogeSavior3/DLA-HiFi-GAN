@@ -44,7 +44,10 @@ cd DLA-HiFi-GAN
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m pip install --force-reinstall --no-cache-dir --no-deps "packaging==26.2"
 ```
+
+In Colab, run the two installation commands with `%pip` from the repository root, then restart the session before importing NeMo. The second command installs the version verified in Colab despite Lightning's declared upper bound on `packaging`.
 
 ## How To Use
 
