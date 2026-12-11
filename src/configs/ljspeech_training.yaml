@@ -7,20 +7,24 @@ defaults:
   - transforms: example
   - collate_fn: ljspeech
   - loss_function: hifigan
-  - discriminator_optimizer: adamw
+  - discriminator_optimizer: sgd
   - lr_scheduler: constant
   - _self_
 
 trainer_impl:
   _target_: src.trainer.hifigan_trainer.HiFiGANTrainer
   _partial_: true
-  segment_size: 8192
+  segment_size: 16384
   discriminator_steps: 3
   generator_steps: 1
   discriminator_clip_norm: null
   generator_clip_norm: 1.0
   mel_transform:
     _target_: src.transforms.log_mel_spectrogram.LogMelSpectrogram
+  utmos:
+    _target_: src.metrics.utmos.UTMOS
+    sample_rate: 22050
+    num_samples: 4
 
 optimizer:
   _target_: torch.optim.AdamW
@@ -29,24 +33,27 @@ optimizer:
   weight_decay: 0.01
 
 dataloader:
+  batch_size: 24
   prefetch_factor: 4
 
 trainer:
   log_step: 50
-  n_epochs: 100
-  epoch_len: 500
-  compile: false
+  n_epochs: 5
+  epoch_len: null
+  compile: true
   device_tensors: [audio]
   resume_from: null
-  device: auto
+  from_pretrained: null
+  device: cuda
   override: false
   monitor: "off"
-  save_period: 5
+  save_period: 1
   early_stop: ${trainer.n_epochs}
-  save_dir: saved
+  save_dir: /kaggle/working/saved
   seed: 1
+  skip_oom: false
 
 writer:
   project_name: "hifi-gan"
-  run_name: "ljspeech-baseline"
+  run_name: "ljspeech-final"
   loss_names: [loss, loss_d, loss_adv, loss_fm, loss_mel]

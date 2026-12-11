@@ -7,7 +7,7 @@ from src.datasets.data_utils import get_dataloaders
 from src.utils.init_utils import set_random_seed
 
 
-@hydra.main(version_base=None, config_path="src/configs", config_name="hifigan_inference")
+@hydra.main(version_base=None, config_path="src/configs", config_name="ljspeech_inference")
 def main(config):
     set_random_seed(config.inferencer.seed)
 

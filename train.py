@@ -12,7 +12,7 @@ warnings.filterwarnings("ignore", category=UserWarning)
 
 
 @hydra.main(
-    version_base=None, config_path="src/configs", config_name="ljspeech_baseline"
+    version_base=None, config_path="src/configs", config_name="ljspeech_training"
 )
 def main(config):
     """
