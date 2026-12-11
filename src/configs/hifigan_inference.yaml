@@ -18,7 +18,7 @@ inferencer_impl:
 checkpoint:
   _target_: huggingface_hub.hf_hub_download
   repo_id: DogeSavior/DLA-HiFi-GAN
-  filename: for_finetune/colab-cosine/checkpoint-epoch2.pth
+  filename: for_finetune/fast-kaggle-d1-g3-resume22/checkpoint-epoch27.pth
   revision: main
 
 inferencer:
