@@ -1,11 +1,16 @@
+import argparse
 from pathlib import Path
 
 import soundfile as sf
 import torch
+from omegaconf import OmegaConf
 from torch.nn.functional import pad
 from tqdm.auto import tqdm
 
+from src.trainer.hifigan_inferencer import HiFiGANInferencer
+from src.transforms.log_mel_spectrogram import LogMelSpectrogram
 from src.utils.io_audio import load_audio
+from src.utils.synthesis import SYNTHESIS_CONFIG, load_vocoder
 
 
 def audio_batches(audio_dir, sample_rate):
@@ -44,3 +49,26 @@ def resynthesize(batches, inferencer, mel_transform, output_dir):
                 sample_rate,
                 subtype="FLOAT",
             )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("audio_dir", type=Path)
+    parser.add_argument("--config", type=Path, default=SYNTHESIS_CONFIG)
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+
+    config = OmegaConf.load(args.config)
+    vocoder, device = load_vocoder(config)
+    inferencer = HiFiGANInferencer(model=vocoder, device=device)
+    mel_transform = LogMelSpectrogram()
+    resynthesize(
+        audio_batches(args.audio_dir, mel_transform.mel.sample_rate),
+        inferencer,
+        mel_transform,
+        args.output_dir or config.resynthesized_path,
+    )
+
+
+if __name__ == "__main__":
+    main()

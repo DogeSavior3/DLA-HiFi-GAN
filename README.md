@@ -84,7 +84,17 @@ python train.py -cn=CONFIG_NAME HYDRA_CONFIG_ARGUMENTS
 
 ### Inference
 
-Use [synthesize.py](synthesize.py) to generate speech from a text prompt or a dataset directory containing `transcriptions/<utterance_id>.txt` files. The acoustic model converts text to mel spectrograms using the same settings as vocoder training. The script saves generated WAV files to the requested output directory and preserves the utterance IDs in dataset mode.
+Set `from_pretrained` in [src/configs/synthesize.yaml](src/configs/synthesize.yaml) to your HiFi-GAN checkpoint. The default is `saved/model_best.pth`.
+
+Use [synthesize.py](synthesize.py) with a dataset directory containing `transcriptions/<utterance_id>.txt` or with a single prompt. The dataset command preserves utterance IDs, and the prompt command saves `prompt.wav`.
+
+```bash
+python synthesize.py /path/to/test --output-dir synthesized
+python synthesize.py --text "Hello, world." --output-dir synthesized
+python resynthesize.py /path/to/test/audio --output-dir resynthesized
+```
+
+[resynthesize.py](resynthesize.py) takes a directory of original WAV files and reconstructs each one using its log-mel spectrogram. Both scripts accept `--config` to select another synthesis config.
 
 See [demo.ipynb](demo.ipynb) for downloading the final checkpoint, reproducing the reported results, and running synthesis on a sample dataset or your own text.
 
