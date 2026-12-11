@@ -13,7 +13,7 @@ from src.utils.synthesis import SYNTHESIS_CONFIG, load_vocoder
 
 
 @torch.inference_mode()
-def synthesize(utterances, acoustic_model, inferencer, output_dir):
+def synthesize(utterances, acoustic_model, inferencer, output_dir, *, save_mel=False):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -33,6 +33,8 @@ def synthesize(utterances, acoustic_model, inferencer, output_dir):
             sample_rate,
             subtype="FLOAT",
         )
+        if save_mel:
+            torch.save(mel[0].cpu().clone(), output_dir / f"{item['id']}.pt")
 
 
 def main():
@@ -42,6 +44,7 @@ def main():
     source.add_argument("--text")
     parser.add_argument("--config", type=Path, default=SYNTHESIS_CONFIG)
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--save-mel", action="store_true")
     args = parser.parse_args()
 
     if args.text is None:
@@ -59,7 +62,13 @@ def main():
     acoustic_model = FastPitchModel.from_pretrained(config.acoustic_model).to(device)
     acoustic_model.eval()
     inferencer = HiFiGANInferencer(model=vocoder, device=device)
-    synthesize(utterances, acoustic_model, inferencer, args.output_dir or config.save_path)
+    synthesize(
+        utterances,
+        acoustic_model,
+        inferencer,
+        args.output_dir or config.save_path,
+        save_mel=args.save_mel,
+    )
 
 
 if __name__ == "__main__":
