@@ -2,6 +2,7 @@ import hydra
 import torch
 from hydra.utils import instantiate, to_absolute_path
 
+from resynthesize import resynthesize
 from src.datasets.data_utils import get_dataloaders
 from src.utils.init_utils import set_random_seed
 
@@ -26,11 +27,14 @@ def main(config):
     inferencer = instantiate(
         config.inferencer_impl,
         model=model,
-        mel_transform=instantiate(config.mel_transform),
         device=device,
-        save_path=to_absolute_path(config.inferencer.save_path),
     )
-    inferencer.run_inference(dataloaders["val"])
+    resynthesize(
+        dataloaders["val"],
+        inferencer,
+        instantiate(config.mel_transform),
+        to_absolute_path(config.inferencer.save_path),
+    )
 
 
 if __name__ == "__main__":
