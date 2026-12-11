@@ -1,5 +1,4 @@
 acoustic_model: tts_en_fastpitch
-from_pretrained: saved/model_best.pth
 device: auto
 save_path: synthesized
 resynthesized_path: resynthesized

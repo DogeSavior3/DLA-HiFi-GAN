@@ -16,13 +16,15 @@ def main(config):
         device = "cuda" if torch.cuda.is_available() else "cpu"
 
     dataloaders, _ = get_dataloaders(config, device)
-    model = instantiate(config.model)
-    checkpoint = torch.load(
-        to_absolute_path(config.inferencer.from_pretrained),
-        map_location="cpu",
-        weights_only=True,
+    model = instantiate(config.model).to(device)
+    checkpoint_path = (
+        to_absolute_path(config.inferencer.from_pretrained)
+        if config.inferencer.from_pretrained
+        else instantiate(config.checkpoint)
     )
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model.load_state_dict(checkpoint.get("state_dict", checkpoint))
+    del checkpoint
 
     inferencer = instantiate(
         config.inferencer_impl,

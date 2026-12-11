@@ -15,8 +15,14 @@ mel_transform:
 inferencer_impl:
   _target_: src.trainer.hifigan_inferencer.HiFiGANInferencer
 
+checkpoint:
+  _target_: huggingface_hub.hf_hub_download
+  repo_id: DogeSavior/DLA-HiFi-GAN
+  filename: for_finetune/colab-cosine/checkpoint-epoch2.pth
+  revision: main
+
 inferencer:
   device: auto
   save_path: synthesized
   seed: 1
-  from_pretrained: ???
+  from_pretrained: null

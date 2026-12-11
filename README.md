@@ -84,7 +84,7 @@ python train.py -cn=CONFIG_NAME HYDRA_CONFIG_ARGUMENTS
 
 ### Inference
 
-Set `from_pretrained` in [src/configs/synthesize.yaml](src/configs/synthesize.yaml) to your HiFi-GAN checkpoint. The default is `saved/model_best.pth`.
+Set `checkpoint.repo_id` and `checkpoint.filename` in [src/configs/hifigan_inference.yaml](src/configs/hifigan_inference.yaml) to select the Hugging Face weights used by inference and the notebook. Set `HF_TOKEN` for a private repository. For local weights, set `inferencer.from_pretrained` for `inference.py` or `from_pretrained` in the synthesis config.
 
 Use [synthesize.py](synthesize.py) with a dataset directory containing `transcriptions/<utterance_id>.txt` or with a single prompt. The dataset command preserves utterance IDs, and the prompt command saves `prompt.wav`.
 
